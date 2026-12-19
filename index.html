@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Bắn từ vựng ETS</title>
 <meta name="claude:viewport-fit-sides" content="cover">
-<meta name="claude:search" content="Game học từ vựng TOEIC từ sách Từ Vựng ETS 2023: bóng bay mang từ tiếng Anh trôi xuống trên bầu trời thành phố, người chơi đọc nghĩa tiếng Việt rồi bắn đúng quả bóng. Mỗi chặng 6 từ, xem thẻ có phát âm trước khi bắn, có gợi ý, bảng sửa sai giải thích nghĩa cả hai từ, chế độ ôn từ hay sai và thử thách tốc độ. Tiến độ tự lưu trong trình duyệt và chuyển sang máy khác bằng mã sao lưu. Giống game bắn bóng arcade kết hợp flashcard trắc nghiệm.">
+<meta name="claude:search" content="Game học từ vựng TOEIC từ sách Từ Vựng ETS 2023: bóng bay mang từ tiếng Anh trôi xuống trên bầu trời thành phố, người chơi đọc nghĩa tiếng Việt rồi bắn đúng quả bóng. Học lần lượt theo Part 1 đến Part 7 của đề TOEIC, mỗi chặng 6 từ, xem thẻ có phát âm trước khi bắn, có gợi ý, bảng sửa sai giải thích nghĩa cả hai từ, chế độ ôn từ hay sai và thử thách tốc độ. Tiến độ tự lưu trong trình duyệt và chuyển sang máy khác bằng mã sao lưu. Giống game bắn bóng arcade kết hợp flashcard trắc nghiệm.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;700;800&family=Be+Vietnam+Pro:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -97,6 +97,19 @@ select{
 .tgl[aria-pressed="true"] i{background:var(--mint)}
 .tgl[aria-pressed="true"] i::after{transform:translateX(14px)}
 
+.flabel{font-size:14px;font-weight:600}
+.parts{display:grid;grid-template-columns:repeat(auto-fill,minmax(128px,1fr));gap:8px}
+.pt{
+  display:grid;gap:3px;align-content:start;text-align:left;padding:10px 12px;border-radius:16px;
+  border:2px solid var(--line);background:#fff;min-height:44px;transition:transform .15s,border-color .15s,background .15s;
+}
+.pt:hover{transform:translateY(-2px);border-color:#b9cde6}
+.pt b{font:800 19px/1.1 var(--display)}
+.pt span{font-size:13px;color:var(--ink-2);line-height:1.3}
+.pt .bar{height:6px;margin:4px 0 1px}
+.pt[aria-checked="true"]{border-color:var(--coral);background:#fff4f2;box-shadow:0 0 0 3px rgba(255,90,78,.16)}
+.pt.done{background:#eefaf3;border-color:#a8e3c4}
+.pt.done[aria-checked="true"]{border-color:var(--mint);box-shadow:0 0 0 3px rgba(22,178,106,.18)}
 .saved{margin:0;display:flex;gap:10px;align-items:flex-start;font-size:14px;color:#0f6b3f;background:#e7f8ef;border-radius:14px;padding:10px 14px}
 .saved::before{content:"";flex:none;width:10px;height:10px;border-radius:50%;margin-top:6px;background:var(--mint)}
 .saved.warn{color:#7a4a00;background:#fff3d1}
@@ -267,7 +280,7 @@ select{
 <section class="scr" id="home">
   <div class="sheet">
     <h1>Bắn từ vựng ETS</h1>
-    <p class="lead">Học từ vựng TOEIC trong sách Từ Vựng ETS 2023 bằng cách bắn bóng bay. Mỗi chặng chỉ 6 từ, học chậm mà chắc.</p>
+    <p class="lead">Học từ vựng TOEIC trong sách Từ Vựng ETS 2023 bằng cách bắn bóng bay. Học lần lượt từ Part 1 đến Part 7, mỗi chặng chỉ 6 từ.</p>
     <div class="steps" aria-label="Cách chơi">
       <span>Xem thẻ, nghe đọc</span>
       <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8h9M8 4l4 4-4 4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
@@ -276,8 +289,8 @@ select{
       <span>Bắn bóng có từ đúng</span>
     </div>
     <div class="field">
-      <label for="setSel">Bộ từ muốn học</label>
-      <select id="setSel"><option>Đang tải từ vựng…</option></select>
+      <span class="flabel" id="partLbl">Chọn Part để học</span>
+      <div class="parts" id="parts" role="radiogroup" aria-labelledby="partLbl"><p class="small">Đang tải từ vựng…</p></div>
     </div>
     <div class="meter">
       <div class="bar"><i id="setBar"></i></div>
@@ -772,42 +785,59 @@ function toast(msg) {
 }
 
 /* ================= bộ từ ================= */
+const PARTS = [
+  ["Part 1", "Nghe · Mô tả tranh"], ["Part 2", "Nghe · Hỏi – đáp"], ["Part 3", "Nghe · Hội thoại"], ["Part 4", "Nghe · Bài nói ngắn"],
+  ["Part 5", "Đọc · Điền vào câu"], ["Part 6", "Đọc · Điền đoạn văn"], ["Part 7", "Đọc hiểu"]
+];
+const curPart = () => saved.set.slice(5);
+const partPool = p => VOCAB.filter(v => v.s === p);
 function fillSets() {
-  const sel = $("setSel"); sel.innerHTML = "";
-  const tests = [], partsL = [];
-  for (const v of VOCAB) { if (v.t && !tests.includes(v.t)) tests.push(v.t); if (v.s && !partsL.includes(v.s)) partsL.push(v.s); }
-  tests.sort((a, b) => (+(a.match(/\d+/) || [0])[0]) - (+(b.match(/\d+/) || [0])[0]) || a.localeCompare(b));
-  partsL.sort();
-  const grp = (label, items) => {
-    const g = document.createElement("optgroup"); g.label = label;
-    for (const [val, text] of items) { const o = document.createElement("option"); o.value = val; o.textContent = text; g.appendChild(o); }
-    sel.appendChild(g);
-  };
-  const count = f => VOCAB.filter(f).length;
-  grp("Tất cả", [["all", "Toàn bộ sách (" + VOCAB.length + " từ)"]]);
-  grp("Theo đề", tests.map(t => [t, t + " (" + count(v => v.t === t) + " từ)"]));
-  grp("Theo Part", partsL.map(p => ["part:" + p, p + " (" + count(v => v.s === p) + " từ)"]));
-  sel.value = [...sel.options].some(o => o.value === saved.set) ? saved.set : "all";
+  // tiến độ cũ có thể đang chọn theo đề hoặc toàn bộ sách: chuyển về Part
+  if (saved.set.indexOf("part:") !== 0 || !partPool(curPart()).length) { saved.set = "part:Part 1"; save(); }
+  renderParts();
 }
-function setPool() {
-  const k = saved.set;
-  if (k.indexOf("part:") === 0) return VOCAB.filter(v => v.s === k.slice(5));
-  if (k !== "all") { const p = VOCAB.filter(v => v.t === k); if (p.length) return p; }
-  return VOCAB.slice();
+function renderParts() {
+  const box = $("parts"); box.innerHTML = "";
+  for (const [p, desc] of PARTS) {
+    const pool = partPool(p); if (!pool.length) continue;
+    const got = pool.filter(v => lvl(v) >= 2).length, done = got >= pool.length;
+    const b = document.createElement("button");
+    b.type = "button"; b.className = "pt" + (done ? " done" : ""); b.id = "pt" + p.slice(5);
+    b.setAttribute("role", "radio"); b.setAttribute("aria-checked", String(saved.set === "part:" + p));
+    b.innerHTML = '<b></b><span></span><div class="bar"><i></i></div><span></span>';
+    b.children[0].textContent = p;
+    b.children[1].textContent = desc;
+    b.children[2].firstChild.style.width = (got / pool.length * 100) + "%";
+    b.children[3].textContent = done ? "Đã thuộc hết " + pool.length + " từ" : got + " / " + pool.length + " từ";
+    b.addEventListener("click", () => { saved.set = "part:" + p; save(); sfx.flip(); refreshHome(); });
+    box.appendChild(b);
+  }
 }
-function setLabel() { const o = $("setSel").selectedOptions[0]; return o ? o.textContent.split(" (")[0] : "Toàn bộ sách"; }
+function nextPart() {
+  const i = PARTS.findIndex(x => x[0] === curPart());
+  for (let k = 1; k <= PARTS.length; k++) {
+    const p = PARTS[(i + k) % PARTS.length][0];
+    if (partPool(p).some(v => lvl(v) < 2)) return p;
+  }
+  return null;
+}
+function setPool() { return partPool(curPart()); }
 const weakWords = () => VOCAB.filter(v => { const r = saved.m[v.w.toLowerCase()]; return r && r.b > 0 && r.l < 4; });
 function refreshHome() {
   if (!VOCAB.length) return;
-  const pool = setPool(), learned = pool.filter(v => lvl(v) >= 2).length;
+  renderParts();
+  const part = curPart(), pool = setPool(), learned = pool.filter(v => lvl(v) >= 2).length;
   $("setBar").style.width = (learned / pool.length * 100) + "%";
   $("setTxt").innerHTML = "";
-  const b = document.createElement("b"); b.textContent = "Đã thuộc " + learned + " / " + pool.length + " từ";
-  $("setTxt").append(b, " trong bộ này. Thuộc = bắn đúng ngay lần đầu 2 lần.");
-  $("mLearnSub").textContent = learned >= pool.length ? "Bạn đã thuộc hết bộ này, chọn bộ khác nhé" : "Chặng " + (Math.floor(learned / BATCH) + 1) + " · xem 6 thẻ rồi bắn";
+  const b = document.createElement("b"); b.textContent = "Đã thuộc " + learned + " / " + pool.length + " từ của " + part;
+  $("setTxt").append(b, ". Thuộc = bắn đúng ngay lần đầu 2 lần.");
+  const np = learned >= pool.length ? nextPart() : null;
+  $("mLearnSub").textContent = learned < pool.length
+    ? part + " · chặng " + (Math.floor(learned / BATCH) + 1) + " · xem 6 thẻ rồi bắn"
+    : np ? "Đã thuộc hết " + part + ", bấm để sang " + np : "Bạn đã thuộc hết cả 7 Part!";
   const wk = weakWords().length;
   $("mReviewSub").textContent = wk ? wk + " từ bạn từng bắn sai đang chờ ôn" : "Chưa có từ nào cần ôn";
-  $("mChalSub").textContent = "3 mạng, bóng rơi nhanh dần · Kỷ lục " + saved.best + " điểm";
+  $("mChalSub").textContent = "Từ của " + part + ", 3 mạng, bóng rơi nhanh dần · Kỷ lục " + saved.best + " điểm";
   const st = $("saveTxt");
   st.classList.toggle("warn", !canStore);
   st.textContent = canStore
@@ -867,12 +897,18 @@ function newSession(kind, batch, pool, label) {
   bullets.length = 0;
 }
 function startLearn() {
-  const pool = setPool();
+  let pool = setPool();
+  if (!pool.some(v => lvl(v) < 2)) {
+    const np = nextPart();
+    if (!np) { toast("Bạn đã thuộc hết cả 7 Part rồi! Chơi thử thách hoặc ôn từ hay sai nhé."); return; }
+    toast("Đã thuộc hết " + curPart() + ". Chuyển sang " + np + "!");
+    saved.set = "part:" + np; save(); refreshHome();
+    pool = setPool();
+  }
   let batch = pool.filter(v => lvl(v) < 2).slice(0, BATCH);
-  if (!batch.length) { toast("Bạn đã thuộc hết bộ này rồi! Chọn bộ khác hoặc chơi thử thách."); return; }
   if (batch.length < 3) batch = batch.concat(shuffle(pool.filter(v => lvl(v) >= 2)).slice(0, 3 - batch.length));
   const learned = pool.filter(v => lvl(v) >= 2).length;
-  newSession("learn", batch, pool, "Chặng " + (Math.floor(learned / BATCH) + 1));
+  newSession("learn", batch, pool, curPart() + " · chặng " + (Math.floor(learned / BATCH) + 1));
   showCards();
 }
 function startReview() {
@@ -886,7 +922,7 @@ function startReview() {
 function startChallenge() {
   const pool = setPool();
   if (pool.length < 6) { toast("Bộ này ít từ quá, chọn bộ lớn hơn nhé."); return; }
-  newSession("challenge", [], pool, "Thử thách");
+  newSession("challenge", [], pool, "Thử thách · " + curPart());
   S.queue = shuffle(pool.slice());
   beginPlay();
 }
@@ -1090,8 +1126,13 @@ function finish() {
     nums = [[S.score, "Điểm"], [S.hits, "Bắn trúng"], [acc + "%", "Chính xác"]];
   } else {
     const known = S.items.filter(i => lvl(i.v) >= 2).length;
-    title = S.kind === "learn" ? "Xong " + S.label.toLowerCase() + "!" : "Ôn xong rồi!";
+    title = S.kind === "learn" ? "Xong " + S.label + "!" : "Ôn xong rồi!";
     sub = known === S.items.length ? "Cả " + known + " từ đều đã thuộc. Giỏi lắm!" : "Từ nào chưa thuộc sẽ quay lại ở lượt sau. Cứ đều đặn mỗi ngày vài chặng là nhớ.";
+    if (S.kind === "learn" && !setPool().some(v => lvl(v) < 2)) {
+      const np = nextPart();
+      title = "Xong " + curPart() + "!";
+      sub = "Bạn đã thuộc hết " + setPool().length + " từ của " + curPart() + ". " + (np ? "Tiếp theo là " + np + "." : "Bạn đã học xong cả 7 Part!");
+    }
     nums = [[S.hits, "Lần bắn trúng"], [S.misses, "Lần sai"], [known + "/" + S.items.length, "Từ đã thuộc"]];
   }
   $("rTitle").textContent = title; $("rSub").textContent = sub;
@@ -1110,14 +1151,16 @@ function finish() {
     b.addEventListener("click", () => say(v.w, true));
     ul.appendChild(li);
   }
-  $("rNext").textContent = ch ? "Chơi lại" : S.kind === "learn" ? "Sang chặng tiếp theo" : "Ôn tiếp";
+  const partDone = S.kind === "learn" && !setPool().some(v => lvl(v) < 2), np2 = partDone ? nextPart() : null;
+  $("rNext").textContent = ch ? "Chơi lại" : S.kind === "learn" ? (partDone ? (np2 ? "Sang " + np2 : "Chơi thử thách") : "Sang chặng tiếp theo") : "Ôn tiếp";
+  S.allDone = partDone && !np2;
   $("rAgain").hidden = ch;
   screen("result");
   sfx.win();
   for (let i = 0; i < 5; i++) confetti(W * (.1 + i * .2), H * .1, ["#ff5a4e", "#ffd23f", "#1fbf75", "#ff6fa8", "#ffffff"], 26);
   refreshHome();
 }
-$("rNext").addEventListener("click", () => S.kind === "challenge" ? startChallenge() : S.kind === "learn" ? startLearn() : startReview());
+$("rNext").addEventListener("click", () => S.kind === "challenge" || S.allDone ? startChallenge() : S.kind === "learn" ? startLearn() : startReview());
 $("rAgain").addEventListener("click", () => { newSession(S.kind, S.batch, S.pool, S.label); beginPlay(); });
 $("rHome").addEventListener("click", goHome);
 function goHome() { mode = "home"; S = null; bullets.length = 0; screen("home"); refreshHome(); if (window.speechSynthesis) try { speechSynthesis.cancel(); } catch (e) {} }
@@ -1150,7 +1193,6 @@ addEventListener("keydown", ev => {
 $("mLearn").addEventListener("click", startLearn);
 $("mReview").addEventListener("click", startReview);
 $("mChal").addEventListener("click", startChallenge);
-$("setSel").addEventListener("change", () => { saved.set = $("setSel").value; save(); refreshHome(); });
 $("tSound").addEventListener("click", () => { saved.sound = !saved.sound; save(); toggles(); if (saved.sound) sfx.pop(); });
 $("tSpeak").addEventListener("click", () => { saved.speak = !saved.speak; save(); toggles(); if (saved.speak) say("Hello"); else try { speechSynthesis.cancel(); } catch (e) {} });
 addEventListener("claude:export", e => {

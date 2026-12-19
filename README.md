@@ -2,10 +2,21 @@
 
 Game bắn bóng bay để học từ vựng TOEIC. Nghĩa tiếng Việt hiện ở trên, các quả bóng mang từ tiếng Anh trôi xuống thành phố — bắn đúng quả bóng trước khi nó chạm mái nhà.
 
-Danh sách 1714 từ được trích từ sách *Từ Vựng ETS 2023* (Tiếng Anh Cô Hà Hà), chia theo Test 1–10 (Listening / Reading) và Part 1–7.
+Danh sách 1714 từ được trích từ sách *Từ Vựng ETS 2023* (Tiếng Anh Cô Hà Hà), học theo Part 1–7 của đề TOEIC:
+
+| Part | Dạng bài | Số từ |
+| --- | --- | --- |
+| Part 1 | Nghe · Mô tả tranh | 109 |
+| Part 2 | Nghe · Hỏi – đáp | 94 |
+| Part 3 | Nghe · Hội thoại | 295 |
+| Part 4 | Nghe · Bài nói ngắn | 236 |
+| Part 5 | Đọc · Điền vào câu | 220 |
+| Part 6 | Đọc · Điền đoạn văn | 130 |
+| Part 7 | Đọc hiểu | 630 |
 
 ## Cách chơi
 
+- **Chọn Part** ở trang chủ. Mỗi ô Part có thanh tiến độ riêng. Học xong một Part thì game tự chuyển sang Part tiếp theo.
 - **Học từ mới** (nên bắt đầu ở đây): mỗi chặng 6 từ. Xem thẻ, nghe phát âm, rồi bắn. Mỗi từ phải bắn đúng ngay lần đầu 2 lần mới tính là thuộc.
 - **Ôn từ hay sai**: chỉ đấu lại những từ bạn từng bắn sai.
 - **Thử thách tốc độ**: 3 mạng, bóng rơi nhanh dần, có combo và kỷ lục.
