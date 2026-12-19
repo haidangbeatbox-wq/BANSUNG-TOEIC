@@ -21,7 +21,10 @@ Bắn sai không mất điểm ở chế độ học: game dừng lại, giải 
 | `P` / `Esc` | Tạm dừng |
 | `R` | Nghe lại phát âm trên thẻ học |
 
-Tiến độ học được lưu trong trình duyệt của bạn (localStorage).
+## Lưu tiến độ
+
+- Tiến độ **tự lưu trong trình duyệt** (localStorage), không cần tài khoản. Tắt máy mở lại vẫn còn, miễn là không xoá dữ liệu trình duyệt và không chơi ở chế độ ẩn danh.
+- **Chuyển sang máy khác:** ở trang chủ mở mục "Chuyển tiến độ sang máy khác bằng mã". Máy cũ bấm *Tạo mã* → *Sao chép* rồi gửi mã cho chính mình. Máy mới dán mã vào ô rồi bấm *Nhập mã*. Với mỗi từ, bản học gần đây hơn được giữ lại.
 
 ## Chạy trên máy
 
