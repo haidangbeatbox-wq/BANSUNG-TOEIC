@@ -16,7 +16,7 @@ Danh sách 1714 từ được trích từ sách *Từ Vựng ETS 2023* (Tiếng 
 
 ## Cách chơi
 
-- **Chọn Part** ở trang chủ. Mỗi ô Part có thanh tiến độ riêng. Học xong một Part thì game tự chuyển sang Part tiếp theo.
+- **Chọn Part, rồi chọn Test** (Test 1–10 trong Part đó) ở trang chủ. Mỗi Part và mỗi Test có thanh tiến độ riêng. Học xong một Test thì game tự chuyển sang Test tiếp theo, hết Test cuối thì sang Part kế tiếp.
 - **Học từ mới** (nên bắt đầu ở đây): mỗi chặng 6 từ. Xem thẻ, nghe phát âm, rồi bắn. Mỗi từ phải bắn đúng ngay lần đầu 2 lần mới tính là thuộc.
 - **Ôn từ hay sai**: chỉ đấu lại những từ bạn từng bắn sai.
 - **Thử thách tốc độ**: 3 mạng, bóng rơi nhanh dần, có combo và kỷ lục.
