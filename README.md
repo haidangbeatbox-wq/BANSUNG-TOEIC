@@ -37,17 +37,20 @@ Bắn sai không mất điểm ở chế độ học: game dừng lại, giải 
 - Tiến độ **tự lưu trong trình duyệt** (localStorage), không cần tài khoản. Tắt máy mở lại vẫn còn, miễn là không xoá dữ liệu trình duyệt và không chơi ở chế độ ẩn danh.
 - **Chuyển sang máy khác:** ở trang chủ mở mục "Chuyển tiến độ sang máy khác bằng mã". Máy cũ bấm *Tạo mã* → *Sao chép* rồi gửi mã cho chính mình. Máy mới dán mã vào ô rồi bấm *Nhập mã*. Với mỗi từ, bản học gần đây hơn được giữ lại.
 
+## Danh sách từ vựng
+
+- **[TU-VUNG.md](TU-VUNG.md)** — toàn bộ 1714 từ, xếp theo Part rồi Test, xem thẳng trên GitHub.
+- **[tu-vung.csv](tu-vung.csv)** — cùng danh sách, mở bằng Excel hoặc Google Sheets (cột Part, Test, Từ, Từ loại, Nghĩa).
+
 ## Chạy trên máy
 
-Trang tải `vocab.json` bằng `fetch`, nên cần mở qua một web server, không mở thẳng file:
-
-```
-python -m http.server 8000
-```
-
-rồi vào http://localhost:8000.
+Từ vựng đã nằm sẵn trong `index.html`, nên chỉ cần mở file đó bằng trình duyệt là chơi được, không cần server.
 
 ## Tệp
 
-- `index.html` — toàn bộ game (HTML, CSS, JavaScript, vẽ bằng Canvas)
-- `vocab.json` — danh sách từ: `w` từ, `p` từ loại, `m` nghĩa, `t` đề, `s` part
+- `index.html` — toàn bộ game (HTML, CSS, JavaScript, vẽ bằng Canvas) và 1714 từ nhúng sẵn trong thẻ `<script id="vocab-data">`
+- `vocab.json` — danh sách từ gốc: `w` từ, `p` từ loại, `m` nghĩa, `t` đề, `s` part
+- `tools/extract_vocab.py` — lọc từ vựng từ file PDF ra `vocab.json` (cần `pip install pymupdf`)
+- `tools/embed_vocab.py` — nhúng `vocab.json` vào `index.html` và xuất `tu-vung.csv`, `TU-VUNG.md`
+
+Sửa hoặc thêm từ: sửa `vocab.json` (hoặc chạy lại `extract_vocab.py` với file PDF), rồi chạy `python tools/embed_vocab.py .`
