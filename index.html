@@ -2399,8 +2399,15 @@ function layout() {
   S.enemies.forEach((e, i) => {
     measure(e, fs, r);
     e.x = Math.max(e.bw / 2 + 8, Math.min(W - e.bw / 2 - 8, slot * (i + .5)));
-    if (e.y == null) e.y = top + (i % 2) * (small ? r * 2.3 + fs * 1.9 + 8 : 36);
   });
+  /* hai bóng cạnh nhau mà nhãn chạm nhau thì đẩy bóng xen kẽ xuống hẳn một hàng */
+  const hit = (a, b) => Math.abs(b.x - a.x) < (a.bw + b.bw) / 2 + 10;
+  let clash = small, far = false;
+  for (let i = 1; i < n; i++) if (hit(S.enemies[i - 1], S.enemies[i])) clash = true;
+  for (let i = 2; i < n; i++) if (hit(S.enemies[i - 2], S.enemies[i])) far = true;
+  const drop = clash ? r * 2.3 + 12 + fs * 1.9 + 12 : 36;
+  /* cụm từ quá dài thì mỗi bóng một hàng riêng */
+  S.enemies.forEach((e, i) => { if (e.y == null) e.y = top + (far ? i : i % 2) * drop; });
 }
 
 /* ================= pháo, đạn, hiệu ứng ================= */
@@ -2769,7 +2776,7 @@ function nextQ() {
     target = c[Math.random() * c.length | 0].v;
   }
   S.last = target;
-  const n = S.kind === "challenge" ? (S.score >= 2000 ? 5 : 4) : 3;
+  const n = 3; /* mọi chế độ chỉ 3 bóng để không bóng nào che bóng nào */
   const words = [target], taken = new Set([norm(target.w)]), means = new Set([norm(target.m)]);
   const banks = S.kind === "challenge" ? [S.pool, S.wide || [], VOCAB] : [S.items.map(i => i.v), S.pool, S.wide || [], VOCAB];
   for (const bank of banks) {
