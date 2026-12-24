@@ -2190,19 +2190,33 @@ const sfx = {
 };
 
 /* ================= phát âm ================= */
-const TTS = { ok: "speechSynthesis" in window && typeof SpeechSynthesisUtterance === "function", voice: null, unlocked: false, warned: false, cur: null, chk: 0 };
+const TTS = { ok: "speechSynthesis" in window && typeof SpeechSynthesisUtterance === "function", voice: null, voices: [], bad: new Set(), unlocked: false, warned: false, cur: null, chk: 0 };
+const ANDROID = /Android/i.test(navigator.userAgent);
+try { for (const n of JSON.parse(localStorage.getItem("ets_badvoice") || "[]")) TTS.bad.add(n); } catch (e) {}
+// Xếp giọng: giọng cài sẵn trong máy trước (chắc chắn có tiếng), giọng tải qua mạng
+// (như "Microsoft ... Online (Natural)" trên Edge) để sau vì hay im lặng không báo lỗi.
+function rankVoice(v) {
+  const us = /en[-_]US/i.test(v.lang), name = v.name || "";
+  let s = v.localService ? 0 : 20;
+  if (/google us english/i.test(name)) s = 5;
+  if (/online|natural/i.test(name)) s += 10;
+  if (!us) s += 3;
+  if (/samantha|zira|david|aria|jenny|google/i.test(name)) s -= 1;
+  return s;
+}
 function pickVoice() {
   if (!TTS.ok) return;
   const en = (speechSynthesis.getVoices() || []).filter(v => /^en/i.test(v.lang || ""));
   if (!en.length) return;
-  TTS.voice = en.find(v => /google us|samantha|aria|jenny|natural/i.test(v.name)) || en.find(v => /en[-_]US/i.test(v.lang)) || en[0];
+  TTS.voices = en.slice().sort((a, b) => rankVoice(a) - rankVoice(b));
+  TTS.voice = TTS.voices.find(v => !TTS.bad.has(v.name)) || null;
 }
 if (TTS.ok) {
   pickVoice();
   try { speechSynthesis.addEventListener("voiceschanged", pickVoice); } catch (e) { speechSynthesis.onvoiceschanged = pickVoice; }
 }
 // Điện thoại (nhất là iPhone) chỉ cho đọc khi lần đọc đầu tiên nằm ngay trong cú chạm của người dùng:
-// ở lần chạm đầu tiên, đọc một câu rỗng không tiếng để mở khoá giọng đọc.
+// ở lần chạm đầu tiên, đọc một câu rỗng không tiếng để mở khoá giọng đọc. Máy tính không cần bước này.
 function unlockTTS() {
   if (TTS.unlocked || !TTS.ok) return;
   TTS.unlocked = true;
@@ -2212,34 +2226,60 @@ function unlockTTS() {
     TTS.cur = u; speechSynthesis.speak(u);
   } catch (e) {}
 }
-for (const t of ["touchend", "click", "keydown"]) addEventListener(t, unlockTTS, { capture: true, passive: true });
+addEventListener("touchend", unlockTTS, { capture: true, passive: true });
 function ttsWarn(code) {
   if (TTS.warned) return;
   TTS.warned = true;
   toast(code === "not-allowed"
-    ? "Máy chặn đọc phát âm. Chạm vào màn hình một lần rồi bấm Nghe lại."
-    : "Máy chưa đọc được tiếng Anh. Tắt chế độ im lặng và tăng âm lượng. Android: Cài đặt → Chuyển văn bản thành giọng nói → cài giọng Tiếng Anh.", 7000);
+    ? "Máy chặn đọc phát âm. Bấm vào trang một lần rồi bấm Nghe lại."
+    : "Máy chưa đọc được tiếng Anh. Bật loa, tăng âm lượng, tắt chế độ im lặng. Android: Cài đặt → Chuyển văn bản thành giọng nói → cài giọng Tiếng Anh.", 7000);
+}
+// Giọng này không phát ra tiếng: ghi nhớ để lần sau bỏ qua, rồi đọc lại bằng giọng kế tiếp.
+function voiceFailed(word, tries) {
+  if (TTS.voice) {
+    TTS.bad.add(TTS.voice.name);
+    try { localStorage.setItem("ets_badvoice", JSON.stringify([...TTS.bad])); } catch (e) {}
+  }
+  pickVoice();
+  if (tries < 3) speakNow(word, tries + 1);
+  else ttsWarn("silent");
 }
 function say(word, force) {
   if ((!saved.speak && !force) || !TTS.ok || !word) return;
+  speakNow(word, 0);
+}
+function speakNow(word, tries) {
   try {
     const ss = speechSynthesis;
-    // chỉ cancel() khi đang đọc một từ thật: cancel() rồi speak() liền nhau làm Chrome Android
-    // nuốt mất câu sau, còn câu rỗng mở khoá thì để nó đọc xong (không có tiếng, rất nhanh)
-    if ((ss.speaking || ss.pending) && TTS.cur && TTS.cur.text.trim()) ss.cancel();
+    // Chrome Android nuốt mất câu nếu cancel() rồi speak() liền nhau, nên ở đó chỉ cancel khi đang đọc
+    // một từ thật. Máy tính thì luôn cancel để hàng đợi giọng đọc không bị kẹt.
+    if (!ANDROID || ((ss.speaking || ss.pending) && TTS.cur && TTS.cur.text.trim())) ss.cancel();
     if (ss.paused) ss.resume();
-    if (!TTS.voice) pickVoice();
+    if (!TTS.voice || TTS.bad.has(TTS.voice.name)) pickVoice();
     const u = new SpeechSynthesisUtterance(word);
-    u.lang = TTS.voice ? TTS.voice.lang.replace("_", "-") : "en-US";
-    if (TTS.voice) u.voice = TTS.voice;
+    // lần thử cuối: không chọn giọng, để máy tự dùng giọng tiếng Anh mặc định
+    const v = tries < 3 ? TTS.voice : null;
+    u.lang = v ? v.lang.replace("_", "-") : "en-US";
+    if (v) u.voice = v;
     u.rate = .85; u.volume = 1;
-    let started = false;
-    u.onstart = u.onend = () => { started = true; };
-    u.onerror = e => { if (e && e.error !== "interrupted" && e.error !== "canceled") ttsWarn(e.error); };
+    let started = false, done = false;
+    u.onstart = u.onboundary = () => { started = true; };
+    u.onend = () => { started = true; done = true; };
+    u.onerror = e => {
+      if (!e || e.error === "interrupted" || e.error === "canceled") return;
+      if (TTS.cur !== u) return;
+      clearTimeout(TTS.chk);
+      if (e.error === "not-allowed") ttsWarn(e.error); else voiceFailed(word, tries);
+    };
     TTS.cur = u;   // giữ lại, nếu không Chrome có thể dọn mất câu đang đọc
     ss.speak(u);
     clearTimeout(TTS.chk);
-    TTS.chk = setTimeout(() => { if (!started && TTS.cur === u && !ss.speaking) ttsWarn("silent"); }, 3000);
+    TTS.chk = setTimeout(() => {
+      if (started || done || TTS.cur !== u) return;
+      // máy báo "đang đọc" thì tin máy, trừ giọng tải qua mạng trên máy tính (hay kẹt mà không ra tiếng)
+      if (ss.speaking && (ANDROID || !v || v.localService)) return;
+      voiceFailed(word, tries);
+    }, tries ? 2000 : 1500);
   } catch (e) { ttsWarn("error"); }
 }
 
@@ -3009,6 +3049,9 @@ $("tSpeak").addEventListener("click", () => { saved.speak = !saved.speak; save()
 $("tTest").addEventListener("click", () => {
   if (!TTS.ok) { toast("Trình duyệt này không có giọng đọc. Hãy mở bằng Chrome hoặc Safari.", 5000); return; }
   TTS.warned = false;
+  // bấm Nghe thử thì cho thử lại cả những giọng từng bị đánh dấu im lặng
+  TTS.bad.clear(); try { localStorage.removeItem("ets_badvoice"); } catch (e) {}
+  pickVoice();
   say("Hello! Let's learn English.", true);
   toast(TTS.voice ? "Giọng đọc: " + TTS.voice.name : "Đang đọc bằng giọng mặc định của máy");
 });
